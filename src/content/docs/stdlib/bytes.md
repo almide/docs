@@ -3,7 +3,7 @@ title: bytes
 description: Binary data manipulation. Auto-imported — no `import` needed.
 ---
 
-Binary data manipulation. `import bytes`.
+Binary data manipulation. Auto-imported; `import bytes` is optional.
 
 `Bytes` is a contiguous, mutable-in-place byte buffer with a length prefix.
 Most operations are O(1) or O(n).
@@ -54,7 +54,7 @@ fn main() -> Unit = {
 | `bytes.to_list(b) -> List[Int]` | Materialise as a list |
 | `bytes.len(b) -> Int` | Length |
 | `bytes.is_empty(b) -> Bool` | Length == 0 |
-| `bytes.is_eof(b, i) -> Bool` | `i` is at or past the end |
+| `bytes.is_eof(b, i) -> Bool` | `i` is negative or at or past the end |
 | `bytes.get(b, i) -> Int?` | Single byte |
 | `bytes.compare(a, b) -> Int` | Lexicographic order |
 
@@ -97,7 +97,7 @@ fails if one is missing. The signature index below lists each one.
 
 The `bytes` raw-pointer functions (`as_ptr`, `as_mut_ptr`, `from_raw_ptr`,
 `copy_to_ptr`, `data_ptr`) were removed at dialect epoch 15 (ADR-0031). Hand a
-`Bytes` value to foreign code as a bounds-checked [`ffi`](/docs/stdlib/ffi/) Region:
+`Bytes` value to foreign code as a bounds-checked [`ffi`](ffi.md) Region:
 `ffi.region(b)` for a read-only view, `ffi.alloc(n)!` for a buffer foreign code
 or `ffi.write` may fill.
 

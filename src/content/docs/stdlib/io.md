@@ -47,7 +47,7 @@ bytes in the same order (C-162).
 
 **Targets.** Native and wasm serve the standard streams and the handle
 functions alike. A handle from another module works where that module's
-functions work: see [net](https://github.com/almide/almide/blob/main/docs/stdlib/net.md) and [unix](/docs/stdlib/unix/).
+functions work: see [net](https://github.com/almide/almide/blob/v0.70.0/docs/stdlib/net.md) and [unix](/docs/stdlib/unix/).
 
 ## Text shortcuts
 
