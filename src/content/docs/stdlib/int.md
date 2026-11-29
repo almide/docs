@@ -279,12 +279,13 @@ fn main() -> Unit = {
 A conversion is named after the type it builds (R-L0-40): `int.from(x)` (aborts
 outside the range), `int.from_checked(x)` (`none`), `int.from_saturating(x)`
 (clamp, NaN 0) and `int.from_wrapping(x)` (integer sources, two's complement)
-take any numeric source — `UInt64 → Int`, the one lossy widening, included.
-Every sized module carries the same family for its own type, and every carrier
+take numeric sources, including `UInt64 → Int`, whose upper range does not
+fit in `Int`. Every sized module carries the same family for its own type,
+and every fixed-width numeric carrier
 has `min_value()`/`max_value()`.
 
 
-## Signature index (47 functions)
+## Signature index (45 functions)
 
 ```
 // Decimal digits, with - when negative.
@@ -356,10 +357,6 @@ int.count_leading_zeros(x: Int) -> Int
 int.count_trailing_zeros(x: Int) -> Int
 
 // Number of set bits; 64 for -1.
-// @since 0.16.0 or earlier
-int.pop_count(n: Int) -> Int   (deprecated — use int.count_ones)
-
-// Number of set bits; 64 for -1.
 // @since unreleased
 int.count_ones(x: Int) -> Int
 
@@ -370,10 +367,6 @@ int.bit_reverse(x: Int) -> Int
 // The 8 bytes in reverse order (endian flip).
 // @since 0.16.0 or earlier
 int.byte_swap(x: Int) -> Int
-
-// Bits needed to hold n; 0 for 0, 64 if negative.
-// @since 0.16.0 or earlier
-int.bit_width(n: Int) -> Int   (deprecated — use int.bit_length)
 
 // Bits needed to hold x; 0 for 0, 64 if negative.
 // @since unreleased

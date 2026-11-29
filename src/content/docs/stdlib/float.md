@@ -146,15 +146,15 @@ fn main() -> Unit = {
 10.0
 ```
 
-### `float.sign(n: Float) -> Float`
+### `float.signum(n: Float) -> Float`
 
 Return the sign of a float as 1.0 or -1.0, decided by the sign BIT (f64
-`signum`): `sign(0.0)` is 1.0 and `sign(-0.0)` is -1.0. A NaN input returns
-NaN. It never returns 0.0.
+`signum`): `signum(0.0)` is 1.0 and `signum(-0.0)` is -1.0. A NaN input returns
+NaN. It never returns 0.0. (`float.sign`, its old name, was removed at dialect epoch 17.)
 
 ```almide
 fn main() -> Unit = {
-  println(float.to_string(float.sign(-3.5)))
+  println(float.to_string(float.signum(-3.5)))
 }
 ```
 ```text
@@ -189,7 +189,7 @@ true
 
 ### `float.to_bits(f: Float) -> Int`
 
-Reinterpret a float as its IEEE 754 bit representation (i64).
+Return the IEEE 754 binary64 bit representation as Int; every NaN is canonicalized.
 
 ```almide
 fn main() -> Unit = {
@@ -201,7 +201,7 @@ fn main() -> Unit = {
 ```
 
 
-## Signature index (27 functions)
+## Signature index (26 functions)
 
 ```
 // Shortest round-trip digits, no exponent; 2.0 keeps .0.
@@ -247,10 +247,6 @@ float.max(a: Float, b: Float) -> Float
 // x limited to lo..hi; lo > hi or a NaN bound aborts.
 // @since 0.5.0 or earlier
 float.clamp(x: Float, lo: Float, hi: Float) -> Float
-
-// 1.0 or -1.0 by sign bit (0.0 gives 1.0); NaN for NaN.
-// @since 0.5.13 or earlier
-float.sign(n: Float) -> Float   (deprecated — use float.signum)
 
 // 1.0 or -1.0 by sign bit (0.0 gives 1.0, -0.0 gives -1.0); NaN for NaN.
 // @since unreleased

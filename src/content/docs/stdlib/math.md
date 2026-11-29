@@ -3,7 +3,7 @@ title: math
 description: Mathematical functions and constants. Auto-imported — no `import` needed.
 ---
 
-Mathematical functions. import math.
+Mathematical functions. Auto-imported; `import math` is optional.
 
 ### `math.pi() -> Float`
 

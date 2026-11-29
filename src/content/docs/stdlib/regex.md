@@ -61,7 +61,7 @@ The reasons, first violation from the left: `unclosed group`, `unmatched )`,
 ### `regex.is_match(re: Regex, s: String) -> Bool` and `regex.is_full_match(re: Regex, s: String) -> Bool`
 
 `is_match`: re matches somewhere in s. `is_full_match`: re matches the whole
-of s (`regex.full_match` is its deprecated old name, removed at epoch 16).
+of s (`regex.full_match`, its old name, was removed at dialect epoch 17).
 
 ```almide
 import regex
@@ -210,8 +210,8 @@ repetition. Native and wasm agree byte for byte.
 
 Matching takes time proportional to the pattern's states times the subject's
 length, whatever the pattern (#4019, #4083), and an accepted pattern has at
-most 20,000 states, so no call takes longer than 20,000 × the subject's
-length steps: `(a+)+$` or `(a|aa)*b` on 100,000 characters answers at once,
+most 20,000 states. This bounds matching work, not all work in a call
+(such as a replacement callback or output construction): `(a+)+$` or `(a|aa)*b` on 100,000 characters answers at once,
 and the worst case — every state live at every character, `a{0,9000}b` on
 100,000 `a`s — takes about 8 s native and a minute on wasm. Each call first
 runs a backtracking matcher under a step budget of 4 × (pattern length + 1)
@@ -230,8 +230,8 @@ pattern without expanding it.
 | `a`, `\.`, `\\` | literal characters (escape a metacharacter with `\`) |
 | `.` | any character except `\n` |
 | `[abc]`, `[a-z]`, `[^0-9]` | character class, range, negated class (a leading `]` is a member) |
-| `\d` `\w` `\s` and `\D` `\W` `\S` | digit, word (`[A-Za-z0-9_]`), whitespace (`[ \t\n\v\f\r]`, the ASCII set every mainstream engine uses), and their negations; inside a class `\d` `\w` `\s` `\n` `\t` |
-| `\n` `\t` `\r` | control characters |
+| `\d` `\w` `\s` and `\D` `\W` `\S` | digit, word (`[A-Za-z0-9_]`), whitespace (`[ \t\n\v\f\r]`, the ASCII whitespace set), and their negations; inside a class `\d` `\w` `\s` `\n` `\t` `\r` |
+| `\n` `\t` `\r` | control characters, inside a class too |
 | `^`, `$` | start / end of the string |
 | `\b`, `\B` | word boundary / non-boundary (ASCII word characters) |
 | `x|y` | alternation |
@@ -246,7 +246,7 @@ is not a whole quantifier, a quantifier with nothing to repeat, and more than
 20,000 states.
 
 
-## Signature index (16 functions)
+## Signature index (15 functions)
 
 ```
 // The Regex for `pattern`; aborts with `Error: invalid regex: <reason>` when it is refused.
@@ -264,10 +264,6 @@ regex.is_match(re: Regex, s: String) -> Bool
 // re matches the whole of s.
 // @since unreleased
 regex.is_full_match(re: Regex, s: String) -> Bool
-
-// re matches the whole of s (renamed regex.is_full_match).
-// @since 0.6.0 or earlier
-regex.full_match(re: Regex, s: String) -> Bool   (deprecated — use regex.is_full_match)
 
 // Leftmost match of re in s, or none.
 // @since 0.5.0 or earlier

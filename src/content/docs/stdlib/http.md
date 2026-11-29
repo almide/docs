@@ -24,8 +24,9 @@ and body of either kind of message: `header`, `header_values`, `headers`,
 `body`, `body_bytes`, `set_header`, `set_body` and `set_body_bytes` take a
 request or a response and give back the same kind. A header list is
 `List[(String, String)]` everywhere — `with_headers`, `new_request`,
-`request` and what `headers` returns — in wire order, a
-repeated field kept.
+`request` and what `headers` returns. Received headers preserve wire order
+and repeated fields. Builders such as `with_headers` instead upsert names
+case-insensitively, keeping the first spelling and last value.
 
 The client functions are `effect fn`s that return `Result`. Propagation is
 explicit (ADR-0008): write `http.send(req)!` in an effect fn, or handle the
@@ -118,7 +119,7 @@ are byte-identical to native. A stock artifact from
 
 ## Routing and middleware
 
-A handler is a plain function from a request to a response —
+A handler is an effect function value from a request to a response —
 `type HttpHandler = effect (HttpRequest) -> HttpResponse` — and so are a
 router and a wrapped app. `http.serve` is one way to run a handler;
 `http.new_request` is another: a test builds a request in code and calls the
@@ -224,24 +225,86 @@ effect fn main() -> Unit = {
 - **Out of scope** — built-in logger / CORS / sessions, streaming responses
   and WebSocket are left to packages.
 
-### `http.response(status: Int, body: String) -> HttpResponse`
+### `http.response[B: Body](status: Int, body: B) -> HttpResponse`
 
-Create a plain text HTTP response with status code. Seeds
-`Content-Type: text/plain` — the signature gives the caller no other way to
-name one.
+Create a response whose `Content-Type` is its body's type (ADR-0032): a
+String is `text/plain; charset=utf-8`, Bytes `application/octet-stream`, a
+`Value` `application/json`, an `html.*` page `text/html; charset=utf-8`, a
+package's safe type its own literal type (granted in `[trust] media` when it
+runs script, ADR-0032 D7), and `http.typed(t, bytes)` the literal type `t`.
+No header string can relabel a body: Content-Type is never written by name
+(E116). Owning a script-capable media type outside the stdlib needs the
+application's grant (E118).
 
 ```almide
+import html
 import http
 
 fn main() -> Unit = {
   let resp = http.response(200, "Hello!")
   println(http.body(resp))
   println(http.header(resp, "Content-Type") ?? "none")
+  let page = http.response(200, html.escape("<b>hi</b>"))
+  println(http.body(page))
+  println(http.header(page, "Content-Type") ?? "none")
 }
 ```
 ```text
 Hello!
-text/plain
+text/plain; charset=utf-8
+&lt;b&gt;hi&lt;/b&gt;
+text/html; charset=utf-8
+```
+
+### `http.typed(media_type: String, body: Bytes) -> TypedBody`
+
+A body of another media type. The type is written as a literal and read at
+check time (E117): it must be one of the standard non-script types the stdlib
+lists for `typed` — `text/plain`, `text/csv`, `text/css`, `text/markdown`,
+`text/tab-separated-values`, `application/json`, `application/octet-stream`,
+`application/zip`, `application/gzip`, `image/png`, `image/jpeg`, `image/gif`,
+`image/webp`, `image/avif`, `audio/mpeg`, `audio/ogg`, `audio/wav`,
+`video/mp4`, `video/webm`, `font/woff`, `font/woff2` — or one the application
+grants itself in `almide.toml`:
+
+```toml
+[trust]
+media = { "self" = ["application/vnd.acme+json"] }
+```
+
+A computed type, a malformed one, any other type, and one a browser runs
+script in — HTML and XHTML (owned by `html`), SVG (a granted package's), XML
+and `+xml` types, whatever the grant — is refused, so a String never reaches
+a browser as markup or script except through a safe type. The bytes are kept exactly: `http.body_bytes`
+answers them and `http.serve` sends them byte for byte (#4311).
+
+```almide
+import http
+
+fn main() -> Unit = {
+  let resp = http.response(200, http.typed("text/csv", bytes.from_string("id,name\n1,ada")))
+  println(http.header(resp, "Content-Type") ?? "none")
+}
+```
+```text
+text/csv
+```
+
+### `http.with_body[B: Body](resp: HttpResponse, body: B) -> HttpResponse`
+
+Replace a response's body and its `Content-Type` together; the status and the
+other headers stay.
+
+```almide
+import http
+
+fn main() -> Unit = {
+  let resp = http.with_body(http.response(201, "draft"), http.typed("text/markdown", bytes.from_string("# final")))
+  println("${http.status(resp)} ${http.header(resp, "Content-Type") ?? "none"} ${http.body(resp)}")
+}
+```
+```text
+201 text/markdown # final
 ```
 
 ### `http.json(status: Int, body: String) -> HttpResponse`
@@ -264,31 +327,32 @@ fn main() -> Unit = {
 application/json
 ```
 
-### `http.with_headers(status: Int, body: String, headers: List[(String, String)]) -> HttpResponse`
+### `http.with_headers[B: Body](status: Int, body: B, headers: List[(String, String)]) -> HttpResponse`
 
-Create a response with EXACTLY the given headers, in list order. Unlike
-`response` / `json` it seeds nothing — pass `"Content-Type"` yourself when you
-want one (ALS-R7, contract C-275). A name given twice, in any case, keeps its
-first spelling and its last value.
+Create a response with the body's `Content-Type` first, then EXACTLY the given
+headers, in list order (contract C-275). A name given twice, in any case,
+keeps its first spelling and its last value. `Content-Type` in the list is
+refused: it is the body's (E116, or an abort for a computed name).
 
 ```almide
 import http
 
 fn main() -> Unit = {
-  let body = "<h1>Hello</h1>"
-  let resp = http.with_headers(200, body, [("Content-Type", "text/html")])
+  let body = http.typed("text/csv", bytes.from_string("id,name\n1,ada"))
+  let resp = http.with_headers(200, body, [("Cache-Control", "no-store")])
   println(http.header(resp, "Content-Type") ?? "none")
   println(http.header(resp, "X-Nope") ?? "none")
 }
 ```
 ```text
-text/html
+text/csv
 none
 ```
 
 ### `http.redirect(url: String) -> HttpResponse`
 
-Create a 302 temporary redirect response
+Create a 302 temporary redirect response: `Location`, an empty body, and the
+empty String body's `Content-Type: text/plain; charset=utf-8`.
 
 ```almide
 import http
@@ -363,8 +427,8 @@ fn main() -> Unit = {
 }
 ```
 ```text
-text/plain
-text/plain
+text/plain; charset=utf-8
+text/plain; charset=utf-8
 none
 Bearer t
 ```
@@ -400,14 +464,15 @@ ignore case.
 import http
 
 fn main() -> Unit = {
-  let resp = http.with_headers(200, "", [("X-Frame-Options", "DENY"), ("Content-Type", "text/html")])
+  let resp = http.with_headers(200, "", [("X-Frame-Options", "DENY"), ("X-Kind", "csv")])
   let lines = http.headers(resp) |> list.map(((k, v)) => "${k}: ${v}")
   println(list.join(lines, "\n"))
 }
 ```
 ```text
+Content-Type: text/plain; charset=utf-8
 X-Frame-Options: DENY
-Content-Type: text/html
+X-Kind: csv
 ```
 
 ### `http.body(m) -> String`
@@ -434,8 +499,9 @@ Hello!
 The body as `Bytes`. For a response the client fetched (`get_response`,
 `send`, the `*_response` family) these are the bytes the server sent, byte
 for byte, so a body that is not UTF-8 (an image, audio) survives; `http.body`
-is their lossy UTF-8 decoding. For a message built in code they are the UTF-8
-bytes of `http.body(m)`.
+is their lossy UTF-8 decoding. For a request given its body with
+`http.set_body_bytes` they are those bytes exactly. For any other message
+built in code they are the UTF-8 bytes of `http.body(m)`.
 
 ```almide
 import http
@@ -454,26 +520,31 @@ fn main() -> Unit = {
 Set one header field. Field names are case-insensitive, so the FIRST field
 with that name, in any spelling, gets the new value in place (its spelling and
 position stay); when there is none, the field is appended. A message never
-gains a second entry this way.
+gains a second entry this way. On a response, `Content-Type` is refused: it
+is the body's type (E116, or an abort for a computed name); a request may set
+it.
 
 ```almide
 import http
 
 fn main() -> Unit = {
-  let resp = http.with_headers(200, "hi", [("Content-Type", "text/plain")])
-  let tagged = http.set_header(http.set_header(resp, "X-Custom", "value"), "content-type", "text/html")
+  let resp = http.with_headers(200, "hi", [("X-Kind", "a")])
+  let tagged = http.set_header(http.set_header(resp, "X-Custom", "value"), "x-kind", "b")
   let lines = http.headers(tagged) |> list.map(((k, v)) => "${k}: ${v}")
   println(list.join(lines, "\n"))
 }
 ```
 ```text
-Content-Type: text/html
+Content-Type: text/plain; charset=utf-8
+X-Kind: b
 X-Custom: value
 ```
 
 ### `http.set_body(m, body: String) -> M`
 
-Replace the body text; the headers stay as they are.
+Replace the body text. On a response the `Content-Type` becomes the String
+body's, `text/plain; charset=utf-8` (a body and its type are replaced
+together; `http.with_body` takes any `Body`); a request's headers stay.
 
 ```almide
 import http
@@ -489,10 +560,11 @@ final
 
 ### `http.set_body_bytes(m, body: Bytes) -> M`
 
-Replace the body with `Bytes`. A message body is held as text today, so the
-bytes are decoded as lossy UTF-8: a byte sequence that is not UTF-8 becomes
-U+FFFD and does not survive. Use it for text you hold as `Bytes`; it is not a
-lossless binary upload.
+Replace the body with `Bytes`. A request keeps the bytes exactly:
+`http.body_bytes` answers them and `http.send` / `http.start` send them byte
+for byte, so it is a lossless binary upload; `http.body` is their lossy UTF-8
+decoding. A response keeps them exactly too (#4311): `http.serve` sends them
+unchanged, and its `Content-Type` becomes `application/octet-stream`.
 
 ```almide
 import http
@@ -893,16 +965,20 @@ What the response holds:
 - **Redirects are never followed.** A 3xx arrives as-is with its `Location`
   header, so the response is always to the URL you passed — there is no
   separate "final URL".
-- Headers keep their wire spelling and a repeated field keeps **every**
-  occurrence: `http.header(resp, k)` answers the first,
-  `http.header_values(resp, k)` all of them, `http.headers(resp)` every
-  `(name, value)` pair in wire order.
+- Header names arrive in **lowercase** on every target (C-455), the fields
+  the client manages (`connection`, `transfer-encoding`, …) are left out,
+  and a repeated field keeps **every** occurrence: `http.header(resp, k)`
+  answers the first (any case of `k`), `http.header_values(resp, k)` all of
+  them, `http.headers(resp)` every `(name, value)` pair in wire order.
 - `http.body(resp)` — the transfer-decoded body text, lossy UTF-8.
 
-On wasm, `almide run --target wasm` and the WASI 0.3 component
-(`ALMIDE_COMPONENT_P3=1 --component`, run on wasmtime 46+ with `-S http`)
-serve the whole-response client; the default stock artifact refuses it at
-build. `proofs/target-availability.toml` declares the legs.
+On wasm, `almide run --target wasm` serves the whole-response client, and so
+does the artifact `almide build --target wasm` writes: WASI preview 1 has no
+http client, so a program that calls one builds as a WASI 0.3 component over
+`wasi:http`, with no flag. Run it on wasmtime 46+ with `-S http` — without
+it the runtime refuses the component when it loads, before the program
+runs (the build prints this). `proofs/target-availability.toml` declares the
+legs.
 
 ### `http.get_response(url: String) -> Result[HttpResponse, String]`
 
@@ -1073,36 +1149,46 @@ On the wasm target, `almide run --target wasm` serves `start`, `poll`,
 `read_new`, `wait` and `cancel` with the same behaviour as native — the
 embedded host runs the native call core, so the limit and cancel errors are
 the same text, and dropping the last copy of a handle cancels its call there
-too. A standalone `.wasm` built with `almide build --target wasm` cannot
-carry them yet (there is no stock WASI host for an in-flight call), so
-`almide check --target wasm`, which checks the build route, still refuses
-them.
+too. The standalone `.wasm` that `almide build --target wasm` writes is a
+WASI 0.3 component (run it with `wasmtime run -S http`), and there the
+component itself keeps the clock: `total_ms` and `idle_ms` race a timer
+against the exchange, `poll` and `read_new` give the runtime a turn of about
+a millisecond instead of blocking, and `cancel` (or dropping the last copy)
+abandons the exchange so the runtime closes the connection. The answers
+and the error texts are the same as native's (ADR-0023 §4.3). A program
+that uses the handle together with the whole-response client runs natively
+and as that component, but not on `almide run --target wasm`, which serves
+the two on different hosts (E081 names both).
 
 
-## Signature index (35 functions)
+## Signature index (36 functions)
 
 ```
 // Serves 0.0.0.0:port forever; handler err is a 500.
 // @since 0.5.0 or earlier
 effect http.serve(port: Int, handler: HttpHandler) -> Unit
 
-// Reply with Content-Type text/plain.
+// Reply with body; its type gives the Content-Type (String: text/plain; charset=utf-8).
 // @since 0.5.0 or earlier
-http.response(status: Int, body: String) -> HttpResponse
+http.response(status: Int, body: B) -> HttpResponse
 
-// Reply with Content-Type text/html; charset=utf-8; body is SafeHtml.
-// @since unreleased
-http.html(status: Int, body: SafeHtml) -> HttpResponse
-
-// Reply with Content-Type application/json.
+// Reply with Content-Type application/json; body is JSON text.
 // @since 0.5.0 or earlier
 http.json(status: Int, body: String) -> HttpResponse
 
-// Reply with exactly these headers in order; a name given twice, in any case, keeps its first spelling and last value.
+// Reply with body and these headers in order after its Content-Type; a repeated name keeps its first spelling and last value.
 // @since 0.5.0 or earlier
-http.with_headers(status: Int, body: String, headers: List[(String, String)]) -> HttpResponse
+http.with_headers(status: Int, body: B, headers: List[(String, String)]) -> HttpResponse
 
-// 302 with Location url and empty body.
+// resp with its body replaced by body and its Content-Type by body's type.
+// @since unreleased
+http.with_body(resp: HttpResponse, body: B) -> HttpResponse
+
+// A body of media type media_type; a literal, never a stdlib-owned one, and a script-capable one only when almide.toml grants the application that exact type.
+// @since unreleased
+http.typed(media_type: String, body: Bytes) -> TypedBody
+
+// 302 with Location url, an empty body and Content-Type text/plain; charset=utf-8.
 // @since 0.6.0 or earlier
 http.redirect(url: String) -> HttpResponse
 
@@ -1122,7 +1208,8 @@ http.header(m: M, name: String) -> Option[String]
 // @since 0.62.0
 http.header_values(m: M, name: String) -> List[String]
 
-// Every header as (name, value), wire spelling and order, repeats kept.
+// Every header as (name, value) in order, repeats kept; a fetched response
+// names each in lowercase and omits the fields the client manages.
 // @since 0.62.0
 http.headers(m: M) -> List[(String, String)]
 
@@ -1130,19 +1217,19 @@ http.headers(m: M) -> List[(String, String)]
 // @since 0.6.0 or earlier
 http.body(m: M) -> String
 
-// Body as bytes: a fetched body exactly as sent, a built one as the UTF-8 bytes of body(m).
+// Body as bytes: a fetched body exactly as sent, a bytes body exactly as given, otherwise the UTF-8 bytes of body(m).
 // @since unreleased
 http.body_bytes(m: M) -> Bytes
 
-// m with header name set, any case: the first match replaced in place, else appended.
+// m with header name set, any case: the first match replaced in place, else appended; a response refuses Content-Type.
 // @since 0.6.0 or earlier
 http.set_header(m: M, name: String, value: String) -> M
 
-// m with its body replaced.
+// m with its body replaced; a response's Content-Type becomes text/plain; charset=utf-8.
 // @since unreleased
 http.set_body(m: M, body: String) -> M
 
-// m with its body replaced by body, decoded as lossy UTF-8.
+// m with its body replaced by body, kept exactly; a response's Content-Type becomes application/octet-stream.
 // @since unreleased
 http.set_body_bytes(m: M, body: Bytes) -> M
 

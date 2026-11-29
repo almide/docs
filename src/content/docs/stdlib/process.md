@@ -8,7 +8,7 @@ Child processes, and this program's own exit and pid. `import process`,
 
 A child's settings are one record, `ProcessCommand`:
 
-```almide
+```almd
 type ProcessCommand = {
   cmd: String,          // the program
   args: List[String],   // its argument list
@@ -40,12 +40,13 @@ Every call here that can fail returns a `Result`; write `!` or handle the
 return a plain value, but as `effect fn`s their calls yield a `Result` too, so
 they also take `!`: `process.child_pid(c)!`.
 
-**Targets** ([ADR-0025](https://github.com/almide/almide/blob/main/docs/adr/0025-wasm-process-is-a-private-host-capability.md)).
+**Targets** ([ADR-0025](../adr/0025-wasm-process-is-a-private-host-capability.md)).
 Native serves every function. `almide run --target wasm` and the wasm leg of
-`almide test` serve `exec`, `output`, `run`, `kill`, `pid` and `exit` with
-native's results — the same captured text, exit codes and err strings. The
-`start` family (`start`, `poll`, `wait`, `stop`, `read_new_stdout`,
-`read_new_stderr`, `child_pid`) is native only for now. `almide build
+`almide test` serve every function with native's results — the same
+captured text, incremental reads, exit codes, deadlines and err strings. A
+`start` child is a host resource there: the host keeps its pipes and its
+deadline, and a run's end stops the children it neither waited on nor
+stopped, as native's exit does. `almide build
 --target wasm` builds a program that starts a child, but its artifact imports
 the private `almide:process/spawn` interface, so a stock runtime such as
 `wasmtime run` refuses it at load; it runs on a host that implements that
@@ -136,26 +137,33 @@ effect fn main() -> Unit = {
 
 ## Run on this terminal
 
-### `process.run(c: ProcessCommand) -> Result[Int, String]`
+### `process.run(c: ProcessCommand) -> Result[Unit, String]`
 
 Run `c` ON this program's terminal: the child inherits stdout and stderr (and
 stdin too, unless `c.stdin` is set) and stays in this program's process group,
 so pagers, editors, `stty` and anything else that reads or reconfigures the
 terminal work, and a long build streams its output as it runs. This program's
-stdout is flushed before the child starts. Nothing is captured; the answer is
-the exit code (`-1` if the child was killed by a signal). Any exit code is
-`ok`; the `err` cases are a child that cannot start (the err names both `dir`
-and `cmd` when `dir` does not exist) and a passed `timeout_ms`.
+stdout is flushed before the child starts. Nothing is captured. The answer is
+`ok` when the child exits 0, and an `err` naming the call otherwise:
 
-`output` captures the output and returns it; `run` attaches to the terminal
-and returns the exit code.
+- a non-zero exit: `process.run("make"): exited with status 2`;
+- a signal: `process.run("make"): ended by a signal`;
+- a child that cannot start (the err names both `dir` and `cmd` when `dir`
+  does not exist), and a passed `timeout_ms`.
+
+So `process.run(c)!` stops on a failed command, as `process.exec(cmd, args)!`
+does (#4148; before 0.70.0 any exit code was `ok`). To read the exit code
+itself, use `process.output(c)!.code`.
+
+`output` captures the output and returns it with the exit code; `run` attaches
+to the terminal and succeeds or fails.
 
 ```almide
 import process
 
 effect fn main() -> Unit = {
-  let code = process.run(process.ProcessCommand { cmd: "cargo", args: ["build"], dir: "." })!
-  println("cargo build exited ${code}")
+  process.run(process.ProcessCommand { cmd: "cargo", args: ["test"], dir: "." })!
+  println("tests passed")
 }
 ```
 
@@ -297,9 +305,9 @@ effect process.exec(cmd: String, args: List[String]) -> String
 // @since unreleased
 effect process.output(c: ProcessCommand) -> ProcessStatus
 
-// Runs c on this terminal (its stdin too, unless c.stdin is set); the exit code, -1 if signalled.
+// Runs c on this terminal (its stdin too, unless c.stdin is set); ok on exit 0, err on any other exit, a signal, a failed start or the deadline.
 // @since unreleased
-effect process.run(c: ProcessCommand) -> Int
+effect process.run(c: ProcessCommand) -> Unit
 
 // Starts c in its own process group and returns at once; its output is captured.
 // @since unreleased

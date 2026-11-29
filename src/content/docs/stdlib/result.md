@@ -3,13 +3,13 @@ title: result
 description: Result type operations — error handling. Auto-imported.
 ---
 
-> **Removed (ADR-0007)**: `result.collect` / `collect_map` are gone — a call is now an ordinary [E002](https://github.com/almide/almide/blob/main/docs/diagnostics/E002.md). All-errors collection is spelled with `result.partition`.
+> **Removed (ADR-0007)**: `result.collect` / `collect_map` are gone — a call is now an ordinary [E002](../diagnostics/E002.md). All-errors collection is spelled with `result.partition`.
 
 # result
 
 Result type operations. auto-imported.
 
-### `result.map(r: Result[A, E], f: Fn[A] -> B) -> Result[B, E]`
+### `result.map(r: Result[A, E], f: (A) -> B) -> Result[B, E]`
 
 Transform the ok value using a function. If err, passes through unchanged.
 
@@ -29,7 +29,7 @@ ok(20)
 err("fail")
 ```
 
-### `result.map_err(r: Result[A, E], f: Fn[E] -> F) -> Result[A, F]`
+### `result.map_err(r: Result[A, E], f: (E) -> F) -> Result[A, F]`
 
 Transform the err value using a function. If ok, passes through unchanged.
 
@@ -49,7 +49,7 @@ err("wrapped: fail")
 ok(1)
 ```
 
-### `result.flat_map(r: Result[A, E], f: Fn[A] -> Result[B, E]) -> Result[B, E]`
+### `result.flat_map(r: Result[A, E], f: (A) -> Result[B, E]) -> Result[B, E]`
 
 Chain a Result-returning function on the ok value. Flattens nested Results.
 
@@ -88,7 +88,7 @@ fn main() -> Unit = {
 7
 ```
 
-### `result.unwrap_or_else(r: Result[A, E], f: Fn[E] -> A) -> A`
+### `result.unwrap_or_else(r: Result[A, E], f: (E) -> A) -> A`
 
 Get the ok value, or compute a default from the error using a function.
 
