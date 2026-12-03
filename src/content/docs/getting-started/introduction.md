@@ -7,7 +7,7 @@ Almide is a statically-typed programming language for code that AI writes and ed
 
 ## An edit that survives
 
-A model adds a case to a type and, as models do, touches nothing else:
+An edit adds a case to a type and touches nothing else:
 
 ```almide no-check
 type Shape =
