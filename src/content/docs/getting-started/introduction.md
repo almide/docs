@@ -1,9 +1,38 @@
 ---
 title: Introduction
-description: What is Almide and why does it exist?
+description: Almide is a statically-typed language for code that AI writes and edits. When the model is wrong, the compiler says so at author time and names the fix.
 ---
 
-Almide is a programming language designed for a single metric: **modification survival rate** — the probability that an LLM-generated code change compiles and passes tests on the first attempt.
+Almide is a statically-typed programming language for code that AI writes and edits. The claim is not that the model gets it right. It is that **when the model is wrong, the compiler says so at author time and names the fix**. One source compiles to a native binary (via Rust) and to WebAssembly, with the same stdout, stderr and exit code on both.
+
+## An edit that survives
+
+A model adds a case to a type and, as models do, touches nothing else:
+
+```almide no-check
+type Shape =
+  | Circle(Float)
+  | Square(Float)
+  | Triangle(Float, Float)   // the edit
+
+fn area(s: Shape) -> Float =
+  match s {
+    Circle(r) => 3.14159 * r * r
+    Square(w) => w * w
+  }
+```
+
+```text
+error[E010]: non-exhaustive match: missing Triangle(_, _)
+  --> shape.almd:7:9
+  in match
+  here: match s {
+  hint: add arms for Triangle(_, _):
+  Triangle(arg1, arg2) => _
+Or use `_ => todo()` to compile incrementally.
+```
+
+The diagnostic is the fix: the model's next turn is `Triangle(b, h) => 0.5 * b * h`, and the program compiles.
 
 ## Core idea
 
