@@ -4,10 +4,6 @@ description: A language to bring peace of mind to a time when AI writes the code
 template: splash
 hero:
   tagline: A language to bring peace of mind to a time when AI writes the code. A wrong edit is caught at author time with a diagnostic that names the fix; a right one ships with a certificate that the artifact is safe.
-  image:
-    alt: Almide
-    light: ../../assets/almide-symbol.svg
-    dark: ../../assets/almide-symbol-dark.svg
   actions:
     - text: Get Started
       link: /docs/getting-started/introduction/
@@ -16,6 +12,7 @@ hero:
     - text: Playground
       link: https://almide.github.io/playground/
       icon: external
+      variant: secondary
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
@@ -36,7 +33,7 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     Side effects are visible in the type signature. `effect fn` marks functions that touch the outside world.
   </Card>
   <Card title="Tiny WASM binaries" icon="rocket">
-    Direct IR-to-WASM emission with no runtime overhead. Hello World compiles to **703 bytes**, and you pay only for what you use — list work adds about 2 KB.
+    Direct IR-to-WASM emission with no runtime overhead. Hello World compiles to **325 bytes**, and you pay only for what you use — list work adds about 2 KB.
   </Card>
 </CardGrid>
 
@@ -66,7 +63,7 @@ effect fn main() -> Result[Unit, String] = {
     [Start learning →](/docs/guide/types/)
   </Card>
   <Card title="Standard Library" icon="list-format">
-    40 modules. Everything from strings to HTTP.
+    52 modules. Everything from strings to HTTP.
 
     [Browse stdlib →](/docs/stdlib/overview/)
   </Card>

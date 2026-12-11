@@ -1,52 +1,44 @@
-/* Almide docs theme — the ALMIDE Brand Guideline v2 palette, shared with the playground:
-   navy grounds from the dark GitHub cover, accents from the shell's teal layers. */
+/* One look with almide.github.io: the same colours and the same two typefaces, served from the same origin. */
+@font-face { font-family: "Geist"; src: url("/fonts/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 :root {
-	--sl-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-	--sl-font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+	--sl-font: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--sl-font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+	--flood: #052f3a; --flood-ink: #f2fbfb; --flood-muted: #9fc6cc; --flood-line: #1f5867;
+	--code-bg: #050909; --code-line: #1f2f2c; --code-ink: #dfe9e6; --code-dim: #8aa19c;
+	--code-key: #7fd8e8; --code-good: #7fe6b4; --code-edge: 0 0 0 1px #1f2f2c;
 
-	/* Shell 01 #14A2A2 as the accent on dark */
-	--sl-color-accent-low: #0c2a33;
-	--sl-color-accent: #14a2a2;
-	--sl-color-accent-high: #b8e6e6;
-
-	/* Dark palette — navy grounds, text pushed toward the brand off-white */
-	--sl-color-white: #f4f7f8;
-	--sl-color-gray-1: #c5d0da;
-	--sl-color-gray-2: #8a9bab;
-	--sl-color-text: #dde5ec;
-	--sl-color-gray-3: #4d6278;
-	--sl-color-gray-4: #2b4058;
-	--sl-color-gray-5: #1a2a3d;
-	--sl-color-gray-6: #101b29;
-	--sl-color-black: #0b1420;
+	--sl-color-accent-low: #0d2b31; --sl-color-accent: #1f7f88; --sl-color-accent-high: #a5d5d7;
+	--sl-color-text-accent: #5fd4e6;
+	--sl-color-white: #e8efec; --sl-color-gray-1: #d5dfdb; --sl-color-gray-2: #b7c6c1; --sl-color-gray-3: #93a5a1;
+	--sl-color-gray-4: #47605c; --sl-color-gray-5: #263a37; --sl-color-gray-6: #0e1615; --sl-color-black: #070c0c;
+	--sl-color-bg-nav: var(--flood);
+	--sl-color-bg-sidebar: #0a1110;
+	--sl-color-hairline-light: #263a37; --sl-color-hairline: #1c2b29;
+	--sl-nav-height: 4rem; --sl-nav-pad-x: 24px; --sl-nav-pad-y: 10px;
+	--sl-text-h1: 2.6rem; --sl-text-h2: 1.75rem; --sl-text-h3: 1.3rem;
 }
-
 :root[data-theme='light'] {
-	/* Shell 05 #096578 on white, ALMIDE Navy #1F3A5F as its strong form */
-	--sl-color-accent-low: #e0f3f3;
-	--sl-color-accent: #096578;
-	--sl-color-accent-high: #1f3a5f;
-	--sl-color-text: #2b2b2b;
+	--flood: #07495a; --flood-muted: #b4d6db; --flood-line: #2f7586;
+	--code-bg: #0b1211; --code-line: #1f2e2c; --code-edge: none;
 
-	--sl-color-white: #0b1420;
-	--sl-color-gray-1: #1f2a37;
-	--sl-color-gray-2: #3a4b5e;
-	--sl-color-gray-3: #5a6b7d;
-	--sl-color-gray-4: #a3b3c2;
-	--sl-color-gray-5: #d8e4e6;
-	--sl-color-gray-6: #eef3f4;
-	--sl-color-gray-7: #f7fafa;
-	--sl-color-black: #ffffff;
+	--sl-color-accent-low: #dcecec; --sl-color-accent: #0a6e82; --sl-color-accent-high: #07495a;
+	--sl-color-text-accent: #0a6e82;
+	--sl-color-white: #0c1413; --sl-color-gray-1: #1c2826; --sl-color-gray-2: #33433f; --sl-color-gray-3: #56635f;
+	--sl-color-gray-4: #8b9a95; --sl-color-gray-5: #c2cbc6; --sl-color-gray-6: #e6ebe8; --sl-color-gray-7: #eff3f0;
+	--sl-color-black: #f4f6f4;
+	--sl-color-bg-sidebar: #eef2ef;
+	--sl-color-hairline-light: #d3dbd6; --sl-color-hairline: #d3dbd6; --sl-color-hairline-shade: #c2cbc6;
 }
 
-/* Site title label color — match playground */
-.site-title .label {
-	color: #f4f7f8 !important;
-}
-:root[data-theme='light'] .site-title .label {
-	color: #2b2b2b !important;
-}
+h1, h2, h3, h4 { letter-spacing: -.035em; text-wrap: balance; }
+h1, h2, h3 { font-weight: 600; }
+::selection { background: var(--sl-color-text-accent); color: var(--sl-color-black); }
+.header { border-bottom: 0 !important; color: var(--flood-ink); }
+.sidebar-content a { border-radius: 6px; }
+.sidebar-content a[aria-current='page'] { background: var(--sl-color-accent); color: #fff; font-weight: 500; }
+:root[data-theme='dark'] .sidebar-content a[aria-current='page'] { background: var(--flood); color: var(--flood-ink); }
 
 /* Heading spacing — target both bare headings and Starlight wrappers */
 .sl-markdown-content :is(h2),
@@ -66,74 +58,33 @@
 	margin-bottom: 0.5rem !important;
 }
 
-/* Code blocks */
-pre {
-	border-radius: 8px;
-}
 
-/* Selection color matching playground */
-::selection {
-	background: rgba(20, 162, 162, 0.4);
-}
-:root[data-theme='light'] ::selection {
-	background: rgba(9, 101, 120, 0.2);
-}
+.sl-markdown-content :not(pre) > code { border-radius: 4px; letter-spacing: -.02em; }
+.sl-markdown-content table { display: table; width: 100%; }
 
-/* Link buttons (hero actions) — Starlight gives them no hover or press colour at all.
-   On dark the pale-teal primary lifts toward white and sinks toward Shell 01; on light
-   the Shell 05 primary deepens. The secondary takes on the accent. */
-.sl-link-button {
-	transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
-}
-.sl-link-button:active {
-	transform: scale(0.98);
-	transition-duration: 0.05s;
-}
-.sl-link-button.primary:hover {
-	background: #d6f2f2;
-	border-color: #d6f2f2;
-}
-.sl-link-button.primary:active {
-	background: #8fd3d3;
-	border-color: #8fd3d3;
-}
-:root[data-theme='light'] .sl-link-button.primary:hover {
-	background: #075364;
-	border-color: #075364;
-}
-:root[data-theme='light'] .sl-link-button.primary:active {
-	background: #053f4c;
-	border-color: #053f4c;
-}
-.sl-link-button.secondary:hover {
-	background: var(--sl-color-accent-low);
-	border-color: var(--sl-color-text-accent);
-	color: var(--sl-color-text-accent);
-}
-.sl-link-button.secondary:active {
-	background: color-mix(in srgb, var(--sl-color-accent-low), var(--sl-color-text-accent) 18%);
-}
+/* Buttons */
+.sl-link-button { border-radius: 6px !important; font-weight: 600; }
+.hero .sl-link-button.primary { background: var(--flood-ink); border-color: var(--flood-ink); color: #06262d; }
+.hero .sl-link-button.primary:hover { background: #d5eeee; border-color: #d5eeee; }
+.hero .sl-link-button.secondary, .hero .sl-link-button.minimal { border: 1.5px solid var(--flood-line); padding: .9375rem 1.25rem; color: var(--flood-ink); }
+.hero .sl-link-button.secondary:hover, .hero .sl-link-button.minimal:hover { background: var(--flood-ink); color: var(--flood); }
 
-/* Card styling */
-.card-grid {
-	gap: 1rem;
-}
+/* Cover */
+.hero { position: relative; padding-block: clamp(2.5rem, 7vw, 5.5rem) !important; color: var(--flood-ink); background: var(--flood); box-shadow: 0 0 0 100vmax var(--flood); clip-path: inset(0 -100vmax); }
+.hero h1 { color: var(--flood-ink); font-size: clamp(2.4rem, 5.6vw, 4.4rem) !important; letter-spacing: -.045em; line-height: 1.04; }
+.hero .tagline { color: var(--flood-muted); max-width: 34em; }
+[data-has-hero] .main-frame { overflow-x: clip; }
 
-/* Sidebar active link accent */
-nav .sidebar-content a[aria-current="page"] {
-	border-color: var(--sl-color-accent);
-}
-
-/* ── Header: match playground layout (padding: 14px 24px, 28px logo) ── */
-:root {
-	--sl-nav-height: 3.5rem;
-	--sl-nav-pad-x: 24px;
-	--sl-nav-pad-y: 14px;
-	--sl-nav-gap: 20px;
-}
-@media (min-width: 50rem) {
-	:root {
-		--sl-nav-height: 3.5rem;
-		--sl-nav-pad-x: 24px;
-	}
-}
+/* Cards: a rule above, no box and no icon */
+.card-grid { gap: 1.75rem 2.5rem !important; }
+.card-grid .card { padding: 1rem 0 0 !important; border: 0 !important; border-top: 2px solid var(--sl-color-text-accent) !important; background: none !important; box-shadow: none !important; }
+.card-grid .card .icon { display: none !important; }
+.card-grid .card .title { font-size: 1.2rem; }
+.card-grid.stagger > * { transform: none !important; }
+@media (min-width: 50rem) { .card-grid.stagger { --stagger-height: 0rem !important; padding-bottom: 0 !important; } }
+[data-has-hero] .content-panel:first-of-type, [data-has-hero] .sl-container:has(> .hero), [data-has-hero] main { padding-top: 0 !important; margin-top: 0 !important; }
+[data-has-hero] .hero { margin-top: 0 !important; }
+.header .right-group, .header .sl-flex > *, .header .right-group::before, .header .right-group::after { border-inline: 0 !important; }
+mobile-starlight-toc nav, mobile-starlight-toc summary { background: var(--sl-color-bg) !important; color: var(--sl-color-text) !important; border-bottom-color: var(--sl-color-hairline) !important; }
+mobile-starlight-toc .display-current { color: var(--sl-color-gray-3) !important; }
+.social-icons::after { display: none !important; }

@@ -4,6 +4,7 @@ import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import astroMermaid from 'astro-mermaid';
 import { rehypeMermaidNoTranslate } from './src/plugins/rehype-mermaid-notranslate.mjs';
+import { playgroundTheme } from './src/lib/playground-theme.ts';
 import fs from 'node:fs';
 
 const almideGrammar = JSON.parse(fs.readFileSync(new URL('./src/almide.tmLanguage.json', import.meta.url), 'utf-8'));
@@ -23,7 +24,8 @@ export default defineConfig({
 		astroMermaid(),
 		starlight({
 			expressiveCode: {
-				themes: ['tokyo-night', 'github-light'],
+				themes: [playgroundTheme],
+				styleOverrides: { borderRadius: '6px', borderColor: 'var(--code-line)', codeBackground: 'var(--code-bg)', codeFontFamily: 'var(--sl-font-mono)', codeFontSize: '14px', codeLineHeight: '1.7' },
 				frames: false,
 				shiki: {
 					langs: [almideLang],
@@ -31,13 +33,12 @@ export default defineConfig({
 			},
 			title: 'Almide',
 			favicon: '/favicon.svg',
-			social: [
-				{ icon: 'github', label: 'GitHub', href: 'https://github.com/almide/almide' },
-			],
 			pagefind: false,
 			components: {
 				SiteTitle: './src/components/SiteTitle.astro',
 				Head: './src/components/Head.astro',
+				ThemeProvider: './src/components/ThemeProvider.astro',
+				ThemeSelect: './src/components/ThemeSelect.astro',
 			},
 			customCss: ['./src/styles/custom.css'],
 			// The docs live in almide/docs; the old almide/almide docs-site/ path no longer exists.
@@ -61,18 +62,6 @@ export default defineConfig({
 				// Browsers without SVG favicons, and iOS home screens.
 				{ tag: 'link', attrs: { rel: 'icon', href: '/docs/favicon.ico', sizes: '32x32' } },
 				{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/docs/apple-touch-icon.png' } },
-				// `--sl-font-mono` already asks for JetBrains Mono but nothing loaded it,
-				// so every code block fell back to the platform default — and to a
-				// different face than the playground iframe, which does load it.
-				{ tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.googleapis.com' } },
-				{ tag: 'link', attrs: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: true } },
-				{
-					tag: 'link',
-					attrs: {
-						rel: 'stylesheet',
-						href: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap',
-					},
-				},
 			],
 			sidebar: [
 				{

@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = resolve(__dirname, '../dist');
 const BASE = '/docs';
+const NEIGHBOURS = ['/', '/story/', '/playground/'];
 
 function htmlFiles(dir) {
   const out = [];
@@ -47,6 +48,7 @@ for (const file of htmlFiles(DIST)) {
   for (const m of html.matchAll(/href="(\/[^"#][^"]*)"/g)) {
     const href = m[1];
     // Only site-internal page links; assets and externals are out of scope.
+    if (NEIGHBOURS.includes(href)) continue;
     if (href.startsWith('/_astro/') || /\.(css|js|png|svg|ico|webp|xml|txt|json)$/.test(href)) continue;
     if (seen.has(href)) continue;
     seen.add(href);
