@@ -36,6 +36,10 @@ h1, h2, h3, h4 { letter-spacing: -.035em; text-wrap: balance; }
 h1, h2, h3 { font-weight: 600; }
 ::selection { background: var(--sl-color-text-accent); color: var(--sl-color-black); }
 .header { border-bottom: 0 !important; color: var(--flood-ink); }
+header.header { padding-block: 0 !important; }
+.header .right-group { margin-inline-end: -12px; }
+@media (max-width: 799px) { :root { --sl-nav-pad-x: 18px; } .header .right-group { display: flex !important; margin-inline-end: 0; } }
+@media (max-width: 360px) { :root { --sl-nav-pad-x: 12px; } }
 .sidebar-content a { border-radius: 6px; }
 .sidebar-content a[aria-current='page'] { background: var(--sl-color-accent); color: #fff; font-weight: 500; }
 :root[data-theme='dark'] .sidebar-content a[aria-current='page'] { background: var(--flood); color: var(--flood-ink); }
