@@ -1,0 +1,9 @@
+<script is:inline>
+  window.StarlightThemeProvider = { updatePickers() {} };
+  (() => {
+    let saved;
+    try { saved = localStorage.getItem('almide-theme'); } catch {}
+    const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  })();
+</script>

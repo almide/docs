@@ -1,0 +1,15 @@
+<button type="button" data-theme-toggle aria-label="Switch between light and dark" title="Switch between light and dark">
+  <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 0 14z" /></svg>
+</button>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('almide-theme', next); } catch {}
+  }));
+</script>
+<style>
+  button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+  circle { fill: none; stroke: currentColor; stroke-width: 1.75; }
+  path { fill: currentColor; }
+</style>
